@@ -1,5 +1,5 @@
 name: Antigravity Mobile (Fix)
-version: "1.2.2-fix.1"
+version: "1.3.0"
 slug: antigravity_mobile
 url: "https://github.com/domgrimm/antigravity-mobile-addon"
 description: "Mobile-first native chat Web UI for Google Antigravity in Home Assistant Ingress (local build with iframe safe-area fix)."
