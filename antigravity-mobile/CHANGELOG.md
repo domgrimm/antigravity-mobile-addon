@@ -2,6 +2,15 @@
 
 All notable changes to **Antigravity Mobile for Home Assistant** are documented in this file.
 
+## 1.3.0
+- **Settings screen for every agy option** (drawer → Settings, the topbar model line, or `/settings`):
+  - *This chat*: model, effort and mode pickers, plus context window use
+  - *Agent defaults* (`settings.json`): default model, fast responses (`runningLightSpeed`), access outside the workspace, extra directories, trusted workspaces, allow rules (`permissions.allow`) and terminal colour scheme; other keys are left untouched
+  - *Integrations*: list, enable, disable, add and remove MCP servers; enable, disable, install and uninstall plugins; view bundled skills, rules and hooks
+  - *Account & system*: Google sign-in/out, Gemini API key, quota usage, CLI version and update, remote control, compacting or deleting old conversations, appearance (System/Light/Dark)
+  - *Home Assistant add-on options* are changed through the Supervisor API, with a one-tap add-on restart
+- **Visual refresh**: neutral dark and light themes with one amber accent, IBM Plex Sans/Mono (bundled, no external requests), flat 1px rules instead of glows and gradients, and no emoji or sparkle icons in the UI
+
 ## 1.2.2
 - **Adaptive desktop, tablet & mobile layouts (100% per-client, zero cross-contamination)**:
   - Replaced hardcoded `820px` max-width caps with a responsive `--content-max-width` scaling cleanly from full-width mobile up to `1240px`–`1600px` on macOS/desktop and wide monitors
