@@ -1,9 +1,8 @@
-name: Antigravity Mobile
-version: "1.2.2"
+name: Antigravity Mobile (Fix)
+version: "1.2.2-fix.1"
 slug: antigravity_mobile
-url: "https://github.com/BarYamin/antigravity-mobile-addon"
-image: "ghcr.io/baryamin/antigravity-mobile-{arch}"
-description: "Mobile-first native chat Web UI for Google Antigravity in Home Assistant Ingress, powered by ACP with an optional Terminal tab fallback."
+url: "https://github.com/domgrimm/antigravity-mobile-addon"
+description: "Mobile-first native chat Web UI for Google Antigravity in Home Assistant Ingress (local build with iframe safe-area fix)."
 arch:
   - aarch64
   - amd64
@@ -13,7 +12,7 @@ init: false
 ingress: true
 ingress_port: 7681
 panel_icon: mdi:creation
-panel_title: Antigravity
+panel_title: Antigravity (Fix)
 homeassistant_api: true
 hassio_api: true
 hassio_role: manager

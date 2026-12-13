@@ -1,3 +1,3 @@
-name: Antigravity Mobile for Home Assistant
-url: https://github.com/BarYamin/antigravity-mobile-addon
-maintainer: BarYamin
+name: Antigravity Mobile (Local Fix Build)
+url: https://github.com/domgrimm/antigravity-mobile-addon
+maintainer: Dom (fork of BarYamin/antigravity-mobile-addon)
