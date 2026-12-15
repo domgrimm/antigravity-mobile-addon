@@ -90,6 +90,7 @@ class TestAddonPackaging(unittest.TestCase):
             "./static/js/markdown.js",
             "./static/js/voice.js",
             "./static/js/artifacts.js",
+            "./static/js/images.js",
             "./static/js/settings.js",
             "./static/app.js",
         ):
