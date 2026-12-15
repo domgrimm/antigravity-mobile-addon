@@ -980,10 +980,28 @@
   function populateAssistantBubble(div, item) {
     div.innerHTML = renderMarkdown(item.text || "");
     wireCopyButtons(div);
-    const timeEl = createMessageTimeEl(item.timestamp);
+    const footer = document.createElement("div");
+    footer.className = "msg-actions";
+    if (item.text) {
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "msg-copy-btn";
+      copyBtn.textContent = "Copy";
+      copyBtn.setAttribute("aria-label", "Copy reply");
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyTextFallback(item.text);
+        if (!ok) {
+          showToast("Copy unavailable");
+          return;
+        }
+        copyBtn.textContent = "Copied";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+        }, 1500);
+      });
+      footer.appendChild(copyBtn);
+    }
     if (item.messageId && state.sessionId) {
-      const foot = document.createElement("div");
-      foot.className = "msg-assistant-footer";
       const fBtn = document.createElement("button");
       fBtn.type = "button";
       fBtn.className = "msg-fork-btn";
@@ -995,12 +1013,11 @@
         setSessionLoading(state.sessionId, "Forking conversation…");
         sendWS({ type: "fork_session", sessionId: state.sessionId, messageId: item.messageId });
       });
-      foot.appendChild(fBtn);
-      if (timeEl) foot.appendChild(timeEl);
-      div.appendChild(foot);
-    } else if (timeEl) {
-      div.appendChild(timeEl);
+      footer.appendChild(fBtn);
     }
+    const timeEl = createMessageTimeEl(item.timestamp);
+    if (timeEl) footer.appendChild(timeEl);
+    if (footer.childElementCount) div.appendChild(footer);
   }
 
   // Streaming fast path: while a reply or reasoning stream grows, redraw only the last
