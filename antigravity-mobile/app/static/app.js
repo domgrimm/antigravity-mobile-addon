@@ -158,6 +158,7 @@
   } = themes;
   const markdown = window.AgMarkdown;
   const { escapeHtml, renderMarkdown } = markdown;
+  const images = window.AgImages;
   const voiceApi = window.AgVoice;
 
   let voice = null;
@@ -2843,16 +2844,20 @@
         showToast(`Unsupported file type: ${file.name}`);
         continue;
       }
-      const limit = info.kind === "text" ? MAX_TEXT_BYTES : MAX_BINARY_BYTES;
-      if (file.size > limit) {
-        showToast(`${file.name} exceeds ${formatBytesShort(limit)} limit`);
-        continue;
-      }
       try {
+        if (info.kind === "image") {
+          state.attachments.push(await images.shrinkImageFile(file));
+          continue;
+        }
+        const limit = info.kind === "text" ? MAX_TEXT_BYTES : MAX_BINARY_BYTES;
+        if (file.size > limit) {
+          showToast(`${file.name} exceeds ${formatBytesShort(limit)} limit`);
+          continue;
+        }
         const att = await readAttachmentFile(file, info);
         state.attachments.push(att);
-      } catch {
-        showToast(`Could not read ${file.name}`);
+      } catch (err) {
+        showToast((err && err.message) || `Could not read ${file.name}`);
       }
     }
     els.fileInput.value = "";
