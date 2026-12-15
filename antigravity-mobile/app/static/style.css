@@ -1052,6 +1052,37 @@ body {
   margin-top: 4px;
 }
 
+.msg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.msg-actions .msg-time {
+  margin-top: 0;
+}
+
+.msg-copy-btn {
+  margin-right: auto;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.msg-copy-btn:hover,
+.msg-copy-btn:active {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 .msg-assistant > :first-child {
   margin-top: 0;
 }
