@@ -44,5 +44,14 @@
         ]
       }
     ]
+  },
+  "ha-post-edit-report": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "/root/.gemini/config/hooks/post_edit_report.sh",
+        "timeout": 10
+      }
+    ]
   }
 }
