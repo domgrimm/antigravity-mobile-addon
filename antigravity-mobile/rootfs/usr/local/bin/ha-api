@@ -4,7 +4,7 @@
 # Uses SUPERVISOR_TOKEN to query states, entities, services, config, and logs.
 # Includes local TSV caching and compact modes to minimize token usage.
 # ==============================================================================
-set -e
+set -eo pipefail
 
 API_BASE="${HA_API_BASE:-http://supervisor/core/api}"
 SUP_BASE="${HA_SUP_BASE:-http://supervisor}"
@@ -47,6 +47,36 @@ require_allowed_app() {
     if [ ! -f "${OPTIONS_FILE}" ] || ! jq -e --arg s "${slug}" '(.allowed_apps // []) | index($s) != null' "${OPTIONS_FILE}" >/dev/null 2>&1; then
         echo "Error: app '${slug}' is not enabled in allowed_apps. Enable it in Settings -> Connected apps." >&2
         exit 1
+    fi
+}
+
+# POST a service call. Fails loudly on HTTP errors and reports what HA actually changed.
+call_service() {
+    local target="$1"
+    local payload="$2"
+    local domain="${target%%.*}"
+    local service="${target#*.}"
+    local response http_code body msg changed
+    if ! response=$(curl -sS -w '\n%{http_code}' \
+        -K <(printf 'header = "Authorization: Bearer %s"\n' "${SUPERVISOR_TOKEN}") \
+        -H "Content-Type: application/json" \
+        -X POST -d "${payload}" \
+        "${API_BASE}/services/${domain}/${service}" 2>&1); then
+        echo "Error: Home Assistant rejected ${target}: ${response}" >&2
+        return 1
+    fi
+    http_code="${response##*$'\n'}"
+    body="${response%$'\n'*}"
+    if [[ ! "${http_code}" =~ ^2 ]]; then
+        msg=$(printf '%s' "${body}" | jq -r '.message // empty' 2>/dev/null || true)
+        echo "Error: Home Assistant rejected ${target} (HTTP ${http_code}): ${msg:-${body}}" >&2
+        return 1
+    fi
+    changed=$(printf '%s' "${body}" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || true)
+    if [ -n "${changed}" ]; then
+        printf '%s\n' "${changed}"
+    else
+        printf 'Home Assistant accepted %s; no entity state changed.\n' "${target}"
     fi
 }
 
@@ -128,23 +158,22 @@ case "${CMD}" in
         PAYLOAD=$(jq -n --arg ent "${ENTITY}" '{entity_id: $ent}')
         
         # Determine appropriate service
-        SVC="toggle"
         case "${DOMAIN}" in
             light|switch|input_boolean|cover|fan|media_player|automation)
-                auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/${DOMAIN}/toggle" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || echo "Toggled ${ENTITY}"
+                call_service "${DOMAIN}.toggle" "${PAYLOAD}"
                 ;;
             lock)
                 # Toggle lock between lock/unlock based on current state
-                CUR_STATE=$(auth_curl "${API_BASE}/states/${ENTITY}" | jq -r '.state' 2>/dev/null || echo "locked")
+                CUR_STATE=$(auth_curl "${API_BASE}/states/${ENTITY}" 2>/dev/null | jq -r '.state' 2>/dev/null || echo "locked")
                 if [ "${CUR_STATE}" = "locked" ]; then
-                    auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/lock/unlock" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || echo "Unlocked ${ENTITY}"
+                    call_service "lock.unlock" "${PAYLOAD}"
                 else
-                    auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/lock/lock" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || echo "Locked ${ENTITY}"
+                    call_service "lock.lock" "${PAYLOAD}"
                 fi
                 ;;
             *)
                 # Generic fallback to homeassistant.toggle
-                auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/homeassistant/toggle" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || echo "Toggled ${ENTITY}"
+                call_service "homeassistant.toggle" "${PAYLOAD}"
                 ;;
         esac
         ;;
@@ -163,7 +192,7 @@ case "${CMD}" in
         else
             PAYLOAD="{}"
         fi
-        auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/${DOMAIN}/${SERVICE}" | jq -c '.[] | {entity_id: .entity_id, state: .state}' 2>/dev/null || echo "Called ${TARGET}"
+        call_service "${TARGET}" "${PAYLOAD}"
         ;;
 
     states)
@@ -235,10 +264,12 @@ case "${CMD}" in
     call)
         TARGET="${1:?Error: domain.service required (e.g. light.turn_on)}"
         validate_dotted_id "${TARGET}" "domain.service"
-        PAYLOAD="${2:-{}}"
-        DOMAIN="${TARGET%%.*}"
-        SERVICE="${TARGET#*.}"
-        auth_curl -X POST -d "${PAYLOAD}" "${API_BASE}/services/${DOMAIN}/${SERVICE}" | jq -c .
+        if [ "$#" -ge 2 ] && [ -n "${2}" ]; then
+            PAYLOAD="${2}"
+        else
+            PAYLOAD='{}'
+        fi
+        call_service "${TARGET}" "${PAYLOAD}"
         ;;
 
     template)
@@ -309,7 +340,7 @@ case "${CMD}" in
 
         LOG_CONTENT=$(auth_curl "${API_BASE}/error_log" 2>/dev/null || true)
         if [ -n "${FILTER_LEVEL}" ]; then
-            echo "${LOG_CONTENT}" | grep -i "${FILTER_LEVEL}" | tail -n "${TAIL_LINES}"
+            echo "${LOG_CONTENT}" | grep -i "${FILTER_LEVEL}" | tail -n "${TAIL_LINES}" || true
         else
             echo "${LOG_CONTENT}" | tail -n "${TAIL_LINES}"
         fi
