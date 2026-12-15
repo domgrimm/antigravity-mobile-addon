@@ -15,6 +15,22 @@ All notable changes to **Antigravity Mobile for Home Assistant** are documented 
 - **Housekeeping**:
   - Clears stale `/btw` side-question caches and cached account tier metadata on ACP `restart()`
 
+## 1.7.0-beta.5
+- **Optional Completion Notifications (`notify_service`)**:
+  - Added `notify_service` (e.g. `notify.mobile_app_your_phone`, editable in **Settings → Account & system → Notifications**) that sends one Home Assistant notify message when a turn finishes, fails, or waits for approval/`ask_question` while no visible screen is viewing that chat
+  - The browser reports screen visibility (`set_visible`) so locked/backgrounded phones still notify; best-effort and off by default
+- **UI & Streaming QoL**:
+  - Added a **Copy** pill on every assistant reply, and moved the plain-HTTP `execCommand` clipboard fallback into `AgMarkdown.copyText` so code-block Copy and `file://` badges work on non-HTTPS LAN Ingress too
+  - Streaming redraws only the active assistant bubble / reasoning card on each chunk instead of rebuilding the whole timeline
+- **Photo Upload Reliability**:
+  - Photos are resized on the device (≤1600px, JPEG quality ladder with a ~900k-char base64 budget, PNG kept when it fits) before upload; up to 4 attachments are capped with clear error toasts instead of silently dropping messages above the WebSocket limit
+- **Per-User Chats Multi-Device Fix** (PR #9 follow-up `9fc8adf`):
+  - Each WebSocket connection now tracks its own viewed conversation, so the same HA account open on two screens (e.g. phone + desktop) no longer stops live updates or routes prompts to the wrong chat
+- **Home Assistant Harness Reliability**:
+  - `post_edit_check.sh` now validates edited YAML (HA tags allowed) and JSON, queueing failures for the new PreInvocation hook `post_edit_report.sh`, which injects them into the agent's next step (PostToolUse still always prints `{}` and exits 0)
+  - `ha-api` service calls now use `pipefail` and a `call_service()` helper that surfaces Home Assistant's error message and reports changed entity states or "no entity state changed"; fixed `ha-api call`'s stray-brace payload bug, and `user_prompt_router.sh` now reports failures instead of false success
+  - Pre-edit backups older than 14 days are pruned, and `pre_edit_backup.sh` now sources `/etc/profile.d/antigravity-ha.sh` so `auto_backup_before_edit: false` is honored
+
 ## 1.7.0-beta.4
 - **Connected Apps Allowlist, `ha-api app` CLI & Auto-MCP Discovery** ([#8](https://github.com/BarYamin/antigravity-mobile-addon/pull/8) by @domgrimm):
   - Added a default-off per-app `allowed_apps` allowlist managed in **Settings → Connected apps** (admin-only), gating `ha-api app <list|info|logs|start|stop|restart>` (with `option_keys`-only info, capped `--tail 200` logs, and token/secret-path redaction)
