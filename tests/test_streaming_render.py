@@ -1,0 +1,44 @@
+"""Guardrails for the streaming fast-path in app.js (only redraw the active bubble)."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_JS = ROOT / "antigravity-mobile" / "app" / "static" / "app.js"
+
+
+class StreamingRenderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.js = APP_JS.read_text(encoding="utf-8")
+
+    def _case_block(self, event_name: str) -> str:
+        start = self.js.index(f'case "{event_name}":')
+        end = self.js.index("break;", start)
+        return self.js[start:end]
+
+    def test_chunks_use_fast_path_instead_of_full_timeline_render(self) -> None:
+        assistant = self._case_block("assistant_chunk")
+        thought = self._case_block("thought_chunk")
+        self.assertIn('updateStreamingText("assistant")', assistant)
+        self.assertNotIn("renderTimeline()", assistant)
+        self.assertIn('updateStreamingText("thought")', thought)
+        self.assertNotIn("renderTimeline()", thought)
+
+    def test_fast_path_checks_element_identity_and_falls_back(self) -> None:
+        m = re.search(r"function updateStreamingText\(role\) \{(.*?)\n  \}\n", self.js, re.S)
+        self.assertIsNotNone(m, "updateStreamingText missing")
+        body = m.group(1)
+        self.assertIn("lastEl.dataset.idx !== String(idx)", body)
+        self.assertIn("renderTimeline();", body)
+        self.assertIn("wireCopyButtons(lastEl)", body)
+        self.assertIn('dataset.idx = String(idx)', self.js)
+        # Both top-level bubble types carry the index marker
+        self.assertRegex(self.js, r'div\.className = "msg-assistant";\s+div\.dataset\.idx')
+        self.assertRegex(self.js, r'details\.className = "thought-card";\s+details\.dataset\.idx')
+
+
+if __name__ == "__main__":
+    unittest.main()
