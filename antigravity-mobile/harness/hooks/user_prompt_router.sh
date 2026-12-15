@@ -67,6 +67,21 @@ pass_through() {
     exit 0
 }
 
+# Run ha-api and print its output. Returns non-zero when ha-api is missing or the call fails.
+run_ha_api() {
+    local out
+    if ! command -v ha-api >/dev/null 2>&1; then
+        echo "ha-api command not found"
+        return 127
+    fi
+    if out=$(ha-api "$@" 2>&1); then
+        printf '%s\n' "${out}"
+        return 0
+    fi
+    printf '%s\n' "${out}"
+    return 1
+}
+
 [ -z "${CLEAN_PROMPT}" ] && pass_through
 
 # ------------------------------------------------------------------------------
@@ -76,12 +91,11 @@ pass_through() {
 # 1. /toggle <entity_id> or "toggle <entity_id>"
 if [[ "${CLEAN_PROMPT}" =~ ^/(toggle)[[:space:]]+([a-zA-Z0-9_\.]+) ]] || [[ "${CLEAN_PROMPT}" =~ ^(toggle)[[:space:]]+([a-zA-Z0-9_\.]+)$ ]]; then
     ENT="${BASH_REMATCH[2]}"
-    if command -v ha-api >/dev/null 2>&1; then
-        RES=$(ha-api toggle "${ENT}" 2>&1 || echo "Error executing toggle")
+    if RES=$(run_ha_api toggle "${ENT}"); then
+        short_circuit "⚡ **[Router Executed]**: Toggled \`${ENT}\`.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
     else
-        RES="[Router] Executed toggle for ${ENT}"
+        short_circuit "⚠️ **[Router Failed]**: Could not toggle \`${ENT}\`.\n\`\`\`text\n${RES}\n\`\`\`"
     fi
-    short_circuit "⚡ **[Router Executed]**: \`${ENT}\` toggled successfully.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
 fi
 
 # 2. /reload or "reload" (automations/scripts/scenes/helpers/all)
@@ -89,36 +103,36 @@ if [[ "${CLEAN_PROMPT}" =~ ^/(reload)([[:space:]]+([a-zA-Z0-9_]+))?$ ]] || [[ "$
     TARGET="${BASH_REMATCH[2]:-all}"
     TARGET=$(echo "${TARGET}" | xargs)
     [ -z "${TARGET}" ] && TARGET="all"
-    if command -v ha-api >/dev/null 2>&1; then
-        RES=$(ha-api reload "${TARGET}" 2>&1 || echo "Reload completed")
+    if RES=$(run_ha_api reload "${TARGET}"); then
+        short_circuit "⚡ **[Router Executed]**: Reloaded **${TARGET}** configuration.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
     else
-        RES="Reloaded ${TARGET}"
+        short_circuit "⚠️ **[Router Failed]**: Could not reload **${TARGET}**.\n\`\`\`text\n${RES}\n\`\`\`"
     fi
-    short_circuit "⚡ **[Router Executed]**: Reloaded **${TARGET}** configuration.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
 fi
 
 # 3. /status <filter> or "status <filter>"
 if [[ "${CLEAN_PROMPT}" =~ ^/(status)([[:space:]]+([a-zA-Z0-9_\.]+))?$ ]] || [[ "${CLEAN_PROMPT}" =~ ^(status)[[:space:]]+([a-zA-Z0-9_\.]+)$ ]]; then
     FILTER="${BASH_REMATCH[2]:-}"
     FILTER=$(echo "${FILTER}" | xargs)
-    if command -v ha-api >/dev/null 2>&1; then
-        RES=$(ha-api states --compact ${FILTER} 2>&1 | head -n 25 || echo "No entities found")
+    if OUT=$(run_ha_api states --compact ${FILTER}); then
+        RES=$(printf '%s\n' "${OUT}" | head -n 25)
+        [ -z "${RES}" ] && RES="No entities found"
+        short_circuit "⚡ **[Router Executed]**: Entity Status Summary\n\`\`\`tsv\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
     else
-        RES="Status query executed for ${FILTER}"
+        short_circuit "⚠️ **[Router Failed]**: Could not read entity states.\n\`\`\`text\n${OUT}\n\`\`\`"
     fi
-    short_circuit "⚡ **[Router Executed]**: Entity Status Summary\n\`\`\`tsv\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
 fi
 
 # 4. /debug <integration> or "debug <integration>"
 if [[ "${CLEAN_PROMPT}" =~ ^/(debug)[[:space:]]+([a-zA-Z0-9_]+) ]] || [[ "${CLEAN_PROMPT}" =~ ^(debug)[[:space:]]+([a-zA-Z0-9_]+)$ ]]; then
     INTEG="${BASH_REMATCH[2]}"
-    if command -v ha-api >/dev/null 2>&1; then
-        RES=$(ha-api logs --tail 30 2>&1 | grep -i "${INTEG}" | tail -n 20 || true)
+    if OUT=$(run_ha_api logs --tail 30); then
+        RES=$(printf '%s\n' "${OUT}" | grep -i "${INTEG}" | tail -n 20 || true)
         [ -z "${RES}" ] && RES="No recent errors found matching '${INTEG}' in Home Assistant logs."
+        short_circuit "⚡ **[Router Executed]**: Recent logs for **${INTEG}**\n\`\`\`text\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
     else
-        RES="Log check completed for ${INTEG}"
+        short_circuit "⚠️ **[Router Failed]**: Could not read Home Assistant logs.\n\`\`\`text\n${OUT}\n\`\`\`"
     fi
-    short_circuit "⚡ **[Router Executed]**: Recent logs for **${INTEG}**\n\`\`\`text\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
 fi
 
 # 5. Natural language simple toggles: e.g. "turn on light.kitchen", "turn off switch.fan"
@@ -131,12 +145,11 @@ if [[ "${CLEAN_PROMPT}" =~ ^(turn[[:space:]]+on|turn[[:space:]]+off)[[:space:]]+
     else
         SVC="turn_off"
     fi
-    if command -v ha-api >/dev/null 2>&1; then
-        RES=$(ha-api quick-call "${DOMAIN}.${SVC}" "${ENT}" 2>&1 || echo "Executed ${DOMAIN}.${SVC}")
+    if RES=$(run_ha_api quick-call "${DOMAIN}.${SVC}" "${ENT}"); then
+        short_circuit "⚡ **[Router Executed]**: Called \`${DOMAIN}.${SVC}\` for \`${ENT}\`.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
     else
-        RES="Executed ${DOMAIN}.${SVC} on ${ENT}"
+        short_circuit "⚠️ **[Router Failed]**: Could not call \`${DOMAIN}.${SVC}\` for \`${ENT}\`.\n\`\`\`text\n${RES}\n\`\`\`"
     fi
-    short_circuit "⚡ **[Router Executed]**: Called \`${DOMAIN}.${SVC}\` for \`${ENT}\`.\n\`\`\`json\n${RES}\n\`\`\`\n*(0 LLM tokens burned)*"
 fi
 
 # Fallback: Allow normal LLM execution
