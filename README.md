@@ -154,7 +154,7 @@ https://github.com/BarYamin/antigravity-mobile-addon#beta
 | `execution_mode` | `default` | `default`, `accept-edits`, `auto`, `turbo` (requires `allow_turbo_mode: true`), or `plan` |
 | `allow_turbo_mode` | `false` | Opt-in toggle to enable **`⚡ Turbo`** (`--dangerously-skip-permissions`) in the UI Mode menu and config |
 | `enable_safety_hooks` | `true` | Enables pre-edit YAML backup and post-edit validation hooks |
-| `auto_backup_before_edit` | `true` | Saves timestamped YAML backups under `/data/backups/` |
+| `auto_backup_before_edit` | `true` | Saves timestamped YAML backups under `/data/backups/` (pruned after 14 days) |
 | `enable_ha_mcp` | `true` | Auto-wires Home Assistant's built-in MCP Server (`/api/mcp`) into `agy` when enabled in HA |
 | `enable_terminal_tab` | `true` | Enables the internal fallback `ttyd` terminal tab |
 | `allowed_non_admin_users` | `[]` | HA-Config-only allowlist of trusted non-admin HA usernames or user IDs (empty = admins only; `/terminal`, settings changes, ACP restarts, sign-in, and `turbo` stay admin-only) |
