@@ -5,6 +5,12 @@
 # 2. Creates a timestamped backup in /data/backups/ before modifying existing files
 # ==============================================================================
 
+if [ -f /etc/profile.d/antigravity-ha.sh ]; then
+    # hooks can run with a sanitized environment, so load HA_AUTO_BACKUP from the profile
+    # shellcheck disable=SC1091
+    source /etc/profile.d/antigravity-ha.sh 2>/dev/null || true
+fi
+
 PAYLOAD=$(cat)
 
 TARGET_PATH=$(echo "${PAYLOAD}" | jq -r '.toolCall.args.Path // .toolCall.args.TargetFile // empty' 2>/dev/null || true)
@@ -47,6 +53,8 @@ if [ "${HA_AUTO_BACKUP:-true}" = "true" ] && [ -f "${RESOLVED_PATH}" ]; then
     SAFE_NAME=$(echo "${RESOLVED_PATH#/}" | tr '/' '_')
     TIMESTAMP=$(date +%H%M%S)
     cp -p "${RESOLVED_PATH}" "${BACKUP_DIR}/${TIMESTAMP}_${SAFE_NAME}.bak" 2>/dev/null || true
+    # Keep /data/backups from growing forever: drop backups older than 14 days
+    find "${BACKUP_ROOT}" -type f -name '*.bak' -mtime +14 -delete 2>/dev/null || true
 fi
 
 echo '{"decision": "allow"}'

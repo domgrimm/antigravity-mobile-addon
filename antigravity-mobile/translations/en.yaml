@@ -16,7 +16,7 @@ configuration:
     description: Automatically back up YAML files before edits and run syntax checks afterward.
   auto_backup_before_edit:
     name: Auto-Backup YAML Before Edit
-    description: Save timestamped copies of edited YAML files to `/data/backups/`.
+    description: Save timestamped copies of edited YAML files to `/data/backups/`. Copies older than 14 days are removed automatically.
   enable_ha_mcp:
     name: Auto-Wire Home Assistant MCP Server
     description: Automatically connects `agy` to Home Assistant's built-in Model Context Protocol Server (`/api/mcp`) using Supervisor authentication when the integration is enabled in Home Assistant.
