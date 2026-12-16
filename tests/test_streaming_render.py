@@ -40,11 +40,13 @@ class StreamingRenderTests(unittest.TestCase):
         self.assertRegex(self.js, r'details\.className = "thought-card";\s+details\.dataset\.idx')
 
         # Streaming fast-path uses the same assistant bubble helper as renderTimeline()
-        # so code copy wiring, the Fork footer, and the timestamp stay intact across chunks.
+        # so the Copy button, Fork footer, code copy wiring, and timestamp stay intact across chunks.
         helper_m = re.search(r"function populateAssistantBubble\(div, item\) \{(.*?)\n  \}\n", self.js, re.S)
         self.assertIsNotNone(helper_m, "populateAssistantBubble missing")
         helper_body = helper_m.group(1)
         self.assertIn("wireCopyButtons(div)", helper_body)
+        self.assertIn("msg-copy-btn", helper_body)
+        self.assertIn("msg-actions", helper_body)
         self.assertIn("msg-fork-btn", helper_body)
         self.assertIn("createMessageTimeEl(item.timestamp)", helper_body)
 

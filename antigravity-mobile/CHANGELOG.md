@@ -15,6 +15,11 @@ All notable changes to **Antigravity Mobile for Home Assistant** are documented 
 - **Housekeeping**:
   - Clears stale `/btw` side-question caches and cached account tier metadata on ACP `restart()`
 
+## 1.7.0-beta.6
+- **UI Bug Fixes**:
+  - Preserved the configured `notify_service` when tapping **Save** in **Settings → Account & system → Notifications** without editing the field (clearing the field still disables notifications)
+  - Kept the per-reply **Copy** pill and `.msg-actions` footer intact across streaming chunks and `turn_error` states by sharing `populateAssistantBubble` between `renderTimeline()` and `updateStreamingText()`
+
 ## 1.7.0-beta.5
 - **Optional Completion Notifications (`notify_service`)**:
   - Added `notify_service` (e.g. `notify.mobile_app_your_phone`, editable in **Settings → Account & system → Notifications**) that sends one Home Assistant notify message when a turn finishes, fails, or waits for approval/`ask_question` while no visible screen is viewing that chat
