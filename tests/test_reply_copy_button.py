@@ -14,16 +14,21 @@ STYLE_CSS = ADDON / "app" / "static" / "style.css"
 class ReplyCopyButtonTests(unittest.TestCase):
     def test_assistant_bubble_renders_copy_action_with_timestamp(self) -> None:
         js = APP_JS.read_text(encoding="utf-8")
-        start = js.index("function populateAssistantBubble(div, item) {")
-        end = js.index("\n  }\n", start)
-        block = js[start:end]
-        self.assertIn('footer.className = "msg-actions"', block)
-        self.assertIn('copyBtn.className = "msg-copy-btn"', block)
-        self.assertIn('copyBtn.setAttribute("aria-label", "Copy reply")', block)
-        self.assertIn("await copyTextFallback(item.text)", block)
-        self.assertIn('copyBtn.textContent = "Copied"', block)
-        self.assertIn("createMessageTimeEl(item.timestamp)", block)
-        self.assertIn("if (item.text)", block)
+        helper_start = js.index("function populateAssistantBubble(div, item) {")
+        helper_end = js.index("\n  }", helper_start)
+        helper_block = js[helper_start:helper_end]
+        self.assertIn('footer.className = "msg-actions"', helper_block)
+        self.assertIn('copyBtn.className = "msg-copy-btn"', helper_block)
+        self.assertIn('copyBtn.setAttribute("aria-label", "Copy reply")', helper_block)
+        self.assertIn("await copyTextFallback(item.text)", helper_block)
+        self.assertIn('copyBtn.textContent = "Copied"', helper_block)
+        self.assertIn("createMessageTimeEl(item.timestamp)", helper_block)
+        self.assertIn("if (item.text)", helper_block)
+
+        start = js.index('} else if (item.type === "assistant") {')
+        end = js.index("frag.appendChild(div);", start)
+        timeline_block = js[start:end]
+        self.assertIn("populateAssistantBubble(div, item);", timeline_block)
 
     def test_copy_button_has_styles(self) -> None:
         css = STYLE_CSS.read_text(encoding="utf-8")

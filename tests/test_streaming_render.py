@@ -33,11 +33,20 @@ class StreamingRenderTests(unittest.TestCase):
         body = m.group(1)
         self.assertIn("lastEl.dataset.idx !== String(idx)", body)
         self.assertIn("renderTimeline();", body)
-        self.assertIn("wireCopyButtons(lastEl)", body)
+        self.assertIn("populateAssistantBubble(lastEl, item);", body)
         self.assertIn('dataset.idx = String(idx)', self.js)
         # Both top-level bubble types carry the index marker
         self.assertRegex(self.js, r'div\.className = "msg-assistant";\s+div\.dataset\.idx')
         self.assertRegex(self.js, r'details\.className = "thought-card";\s+details\.dataset\.idx')
+
+        # Streaming fast-path uses the same assistant bubble helper as renderTimeline()
+        # so the per-reply Copy button and .msg-actions footer stay intact across chunks.
+        helper_m = re.search(r"function populateAssistantBubble\(div, item\) \{(.*?)\n  \}\n", self.js, re.S)
+        self.assertIsNotNone(helper_m, "populateAssistantBubble missing")
+        helper_body = helper_m.group(1)
+        self.assertIn("wireCopyButtons(div)", helper_body)
+        self.assertIn("msg-copy-btn", helper_body)
+        self.assertIn("msg-actions", helper_body)
 
 
 if __name__ == "__main__":
