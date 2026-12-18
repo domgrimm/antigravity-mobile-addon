@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity Mobile for Home Assistant** are documented in this file.
 
+## 1.8.0-beta.2
+- **Fork Rebased onto Upstream `1.8.0-beta.1`**:
+  - Synced with upstream beta: PDF/audio/text file attachments, conversation & per-message Fork (`⑂ Fork`, `/fork`), account tier display and live header `ctx N%` context pill, plus the upstream `agy` CLI/ACP release watcher workflow
+  - Kept fork repository metadata (`domgrimm/antigravity-mobile-addon` and `ghcr.io/domgrimm/antigravity-mobile-{arch}`) and preserved all fork features: optional Home Assistant completion notifications (`notify_service`), per-reply Copy pill, streaming bubble fast-path, client-side photo shrinking, plain-HTTP clipboard fallback, harness post-edit validation reporting, `ha-api`/router failure reporting, and 14-day backup pruning
+  - Assistant reply footer now combines the Copy pill, `⑂ Fork` action, and timestamp for both rendered history and streaming updates
+
 ## 1.8.0-beta.1
 - **PDF, Audio & File Attachments**:
   - Expanded the paperclip attachment picker (and paste/drag-and-drop) beyond images to accept **PDFs**, **audio clips**, and **UTF-8 text/YAML/JSON/CSV/log/code files** (up to 4 attachments per prompt; 10 MB binary / 512 KB text cap)
