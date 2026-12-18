@@ -2,6 +2,15 @@
 
 All notable changes to **Antigravity Mobile for Home Assistant** are documented in this file.
 
+## 1.8.0-beta.3
+- **Synced Fork with Current Upstream Beta**:
+  - Rebased onto upstream beta with the streaming bubble fast-path (#16), plain-HTTP clipboard fallback (#17), and refreshed `agy` 1.6.0 CLI/ACP baseline
+- **Remote Control Status Fix**:
+  - Recognizes `Daemon status: active (background process, PID …)` reported inside the add-on container so **Settings → Remote control** shows **On** correctly, and ignores the unassigned placeholder instance name
+- **Notification Devices & Customization**:
+  - Discovers Home Assistant `notify.*` devices/services directly in **Settings → Account & system → Notifications**, supports selecting multiple devices (legacy `notify_service` still honored), and adds a **Refresh devices** action
+  - Adds per-event toggles (**Chat finished**, **Chat failed**, **Approval or answer needed**), an **Only when I’m not viewing the chat** toggle (turn off to always notify), custom **Notification title**, custom service entry, and **Send test** with visible/logged errors
+
 ## 1.8.0-beta.2
 - **Fork Rebased onto Upstream `1.8.0-beta.1`**:
   - Synced with upstream beta: PDF/audio/text file attachments, conversation & per-message Fork (`⑂ Fork`, `/fork`), account tier display and live header `ctx N%` context pill, plus the upstream `agy` CLI/ACP release watcher workflow
